@@ -46,6 +46,17 @@
       ]
     },
     {
+  "type": "npc.keeper",
+  "x": 30,
+  "y": 14,
+  "name": "Nova",
+  "lines": [
+    "You made it past the pit.",
+    "The spring over there is faster than walking.",
+    "I would not trust the keeper. I am the keeper."
+    ]
+    },
+    {
       "type": "coin",
       "x": 8,
       "y": 14
