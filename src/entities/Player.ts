@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
+import { bus } from '@/core/EventBus';
+import { sfx } from '@/systems/Sfx';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
 
@@ -96,9 +98,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.onJumped();
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        this.onJumped();
       }
     }
 
@@ -122,6 +126,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
+  /**
+   * Every real jump (not springs or stomp bounces) is announced on the bus.
+   * The GameScene uses it to flip the Bit-Flip blocks.
+   */
+  protected onJumped(): void {
+    sfx.play('jump');
+    bus.emit('player:jumped', { x: this.x, y: this.y });
+  }
+
   /** A stomp bounce. Refills the jump so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
     this.body.setVelocityY(-strength);
@@ -139,9 +152,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /**
+   * A spring always gives its full launch (no jump-cut), so walking onto one
+   * is enough. That matters in Signal Lost: springs are the one way to gain
+   * height without flipping the Bit-Flip blocks.
+   */
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    this.jumpCutDone = true;
   }
 
   /**

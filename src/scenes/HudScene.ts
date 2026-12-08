@@ -5,6 +5,12 @@ import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import { BIT_COLORS, BIT_CSS, SIG } from '@/core/signalTextures';
+import { oracleOnline } from '@/ai/oracle';
+import { sfx } from '@/systems/Sfx';
+import { formatTime } from '@/utils/math';
+import type { GameScene } from '@/scenes/GameScene';
+import type { BitValue } from '@/types';
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -17,6 +23,11 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private statusText!: Phaser.GameObjects.Text;
+  private fragmentText?: Phaser.GameObjects.Text;
+  private bitBox?: Phaser.GameObjects.Rectangle;
+  private bitText?: Phaser.GameObjects.Text;
+  private oracleText!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -87,6 +98,59 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    // Run timer and death counter, under the level name.
+    this.statusText = this.add
+      .text(GAME.WIDTH / 2, 38, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#9fb4cc' })
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.hud);
+
+    const game = this.scene.get(SCENES.GAME) as GameScene;
+
+    if (game.fragmentsTotal > 0) {
+      this.add.image(262, 27, SIG.fragment).setDepth(DEPTH.hud).setScale(0.9);
+      this.fragmentText = this.add
+        .text(278, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffd166' })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.hud);
+      this.setFragments(game.fragmentsGot, game.fragmentsTotal);
+    }
+
+    if (game.level?.hasBits) {
+      this.bitBox = this.add
+        .rectangle(GAME.WIDTH - 196, 27, 74, 28, 0x0b1220, 0.9)
+        .setDepth(DEPTH.hud);
+      this.bitText = this.add
+        .text(GAME.WIDTH - 196, 27, '', {
+          fontFamily: GAME.MONO,
+          fontSize: '15px',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.hud);
+      this.setBit(game.level.bit, false);
+    }
+
+    this.oracleText = this.add
+      .text(GAME.WIDTH - 12, 60, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: '#b48cff',
+      })
+      .setOrigin(1, 0)
+      .setShadow(0, 1, '#000000', 2)
+      .setDepth(DEPTH.hud);
+    this.setOracle(oracleOnline());
+
+    this.add
+      .text(12, GAME.HEIGHT - 8, 'H  ask ORACLE   ·   M  mute', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: '#9fb4cc',
+      })
+      .setOrigin(0, 1)
+      .setShadow(0, 1, '#000000', 2)
+      .setDepth(DEPTH.hud);
+
     this.refreshStats();
 
     this.unsubscribers.push(
@@ -94,6 +158,9 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('fragments:changed', ({ got, total }) => this.setFragments(got, total)),
+      bus.on('bit:changed', ({ bit }) => this.setBit(bit, true)),
+      bus.on('oracle:status', ({ online }) => this.setOracle(online)),
     );
 
     if (level?.hint) {
@@ -110,6 +177,42 @@ export class HudScene extends Phaser.Scene {
       this.touch?.destroy();
       this.touch = undefined;
     });
+  }
+
+  override update(): void {
+    const mute = sfx.muted ? '   ♪ muted (M)' : '';
+    this.statusText.setText(
+      `⏱ ${formatTime(gameState.levelTimeMs)}   ✖ ${gameState.levelDeaths}${mute}`,
+    );
+  }
+
+  private setFragments(got: number, total: number): void {
+    if (!this.fragmentText) return;
+    this.fragmentText.setText(`${got}/${total}`);
+    this.fragmentText.setColor(got >= total ? '#3ff0d0' : '#ffd166');
+    this.tweens.add({ targets: this.fragmentText, scale: 1.3, duration: 90, yoyo: true });
+  }
+
+  private setBit(bit: BitValue, animate: boolean): void {
+    if (!this.bitBox || !this.bitText) return;
+    this.bitBox.setStrokeStyle(2, BIT_COLORS[bit], 1);
+    this.bitText.setText(`BIT ${bit}`).setColor(BIT_CSS[bit]);
+    if (animate) {
+      this.tweens.add({
+        targets: [this.bitBox, this.bitText],
+        scale: 1.18,
+        duration: 70,
+        yoyo: true,
+      });
+    }
+  }
+
+  private setOracle(online: boolean | null): void {
+    if (online === null) {
+      this.oracleText.setText('');
+      return;
+    }
+    this.oracleText.setText(online ? 'ORACLE ● live AI' : 'ORACLE ○ offline · authored lines');
   }
 
   private refreshStats(): void {

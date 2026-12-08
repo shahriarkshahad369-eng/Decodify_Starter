@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEX } from '@/core/textures';
+import { SIG } from '@/core/signalTextures';
 import type { PlayerSpec } from '@/content/player';
 
 /**
@@ -23,6 +24,17 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
       { key: TEX.walker, frame: 1 },
     ],
     6,
+    -1,
+  );
+
+  create(
+    scene,
+    'drone-fly',
+    [
+      { key: SIG.drone, frame: 0 },
+      { key: SIG.drone, frame: 1 },
+    ],
+    14,
     -1,
   );
 }

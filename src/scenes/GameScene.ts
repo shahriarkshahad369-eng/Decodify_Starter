@@ -18,7 +18,13 @@ import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
-import type { LevelDef, RunResult } from '@/types';
+import { sfx } from '@/systems/Sfx';
+import { oracleHint } from '@/ai/oracle';
+import { BIT_COLORS } from '@/core/signalTextures';
+import type { CipherGate } from '@/entities/signal/CipherGate';
+import type { Fragment } from '@/entities/signal/Fragment';
+import type { Relay } from '@/entities/signal/Relay';
+import type { BitValue, LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -27,6 +33,10 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  /** Signal Lost: data fragments, cipher gates, relay checkpoints. */
+  fragments: Phaser.Physics.Arcade.Group;
+  gates: Phaser.Physics.Arcade.StaticGroup;
+  relays: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -51,6 +61,11 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
+  private unsubscribers: Array<() => void> = [];
+  /** Fragments in this level, and how many are decoded so far. */
+  fragmentsTotal = 0;
+  fragmentsGot = 0;
+  private nextOracleAt = 0;
 
   constructor() {
     super(SCENES.GAME);
@@ -83,13 +98,20 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      fragments: this.physics.add.group({ allowGravity: false }),
+      gates: this.physics.add.staticGroup(),
+      relays: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    // Respawn at the last relay if one was reached on this level.
+    const checkpoint = gameState.checkpoint?.levelId === def.id ? gameState.checkpoint : null;
+    const spawn = checkpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    this.level.setBit(checkpoint?.bit ?? 0, this.player.body);
+    this.initFragments();
 
     this.setupCamera();
     this.setupCollisions();
@@ -109,7 +131,12 @@ export class GameScene extends Phaser.Scene {
 
     this.bindKeys();
 
+    this.unsubscribers.push(bus.on('player:jumped', () => this.flipBits()));
+    this.maybeOracleHint();
+
     this.events.once('shutdown', () => {
+      this.unsubscribers.forEach((off) => off());
+      this.unsubscribers = [];
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -124,8 +151,10 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    gameState.levelTimeMs += delta;
     this.player.update(time, delta);
     this.carryRiders();
+    this.level.updatePending(this.player.body);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -144,11 +173,25 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.level.bits[0]);
+    this.physics.add.collider(this.player, this.level.bits[1]);
+    this.physics.add.collider(this.player, this.groups.gates);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
+    this.physics.add.collider(this.groups.enemies, this.level.bits[0]);
+    this.physics.add.collider(this.groups.enemies, this.level.bits[1]);
+    this.physics.add.collider(this.groups.enemies, this.groups.gates);
+
+    this.physics.add.overlap(this.player, this.groups.fragments, (_p, object) => {
+      this.handleFragment(object as Fragment);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.relays, (_p, object) => {
+      this.handleRelay(object as Relay);
+    });
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
       this.handleCoin(object as Coin);
@@ -183,6 +226,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
+    this.input.keyboard?.on('keydown-H', () => this.askOracle());
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
@@ -194,7 +238,102 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
+    sfx.play('coin');
     this.burst(coin.x, coin.y, 0xffd166, 6);
+  }
+
+  /* ------------------------------------------------------ signal lost */
+
+  /** Every jump swaps which Bit-Flip set is solid. */
+  private flipBits(): void {
+    if (!this.level.hasBits || this.finished || this.dying) return;
+    const next: BitValue = this.level.bit === 0 ? 1 : 0;
+    this.level.setBit(next, this.player.body);
+    sfx.play('flip');
+    bus.emit('bit:changed', { bit: next });
+    this.cameras.main.flash(60, ...hexToRgb(BIT_COLORS[next]), false);
+  }
+
+  private initFragments(): void {
+    const fragments = this.groups.fragments.getChildren() as Fragment[];
+    this.fragmentsTotal = fragments.length;
+    this.fragmentsGot = fragments.filter((f) => f.collected).length;
+    this.updateGates(false);
+  }
+
+  private handleFragment(fragment: Fragment): void {
+    if (!fragment.collect()) return;
+    this.fragmentsGot += 1;
+    gameState.addScore(50);
+    sfx.play('fragment');
+    this.burst(fragment.x, fragment.y, 0xffd166, 10);
+    bus.emit('toast', { text: `Fragment decoded  ${this.fragmentsGot}/${this.fragmentsTotal}` });
+    this.updateGates(true);
+  }
+
+  /** Refresh gate counters; open any gate whose requirement is met. */
+  private updateGates(announce: boolean): void {
+    bus.emit('fragments:changed', { got: this.fragmentsGot, total: this.fragmentsTotal });
+    for (const child of this.groups.gates.getChildren()) {
+      const gate = child as CipherGate;
+      gate.showProgress(this.fragmentsGot, this.fragmentsTotal);
+      if (gate.isOpen || this.fragmentsGot < gate.need(this.fragmentsTotal)) continue;
+      gate.open();
+      if (!announce) continue;
+      sfx.play('gate');
+      this.cameras.main.shake(220, 0.006);
+      this.burst(gate.x, gate.y - 48, 0xff4fd8, 20);
+      bus.emit('toast', { text: 'CIPHER DECODED. The gate is open.' });
+      bus.emit('gate:opened', { levelId: this.levelDef.id });
+    }
+  }
+
+  private handleRelay(relay: Relay): void {
+    if (!relay.activate()) return;
+    gameState.reachCheckpoint({
+      levelId: this.levelDef.id,
+      x: relay.x,
+      y: relay.y,
+      bit: this.level.bit,
+    });
+    const healed = gameState.gainLife();
+    sfx.play('relay');
+    this.burst(relay.x, relay.y - 12, 0x3ff0d0, 12);
+    bus.emit('toast', {
+      text: healed ? 'Relay online. +1 life restored.' : 'Relay online. Progress saved.',
+    });
+    bus.emit('checkpoint:reached', { x: relay.x, y: relay.y });
+  }
+
+  /** H: ask the ORACLE for a tip at any time (AI when online, authored offline). */
+  private askOracle(): void {
+    if (this.finished || this.dying) return;
+    if (this.time.now < this.nextOracleAt) return;
+    this.nextOracleAt = this.time.now + 2500;
+    const def = this.levelDef;
+    bus.emit('toast', { text: 'ORACLE is decoding...' });
+    void oracleHint(def, gameState.levelDeaths).then((tip) => {
+      if (!this.scene.isActive() || this.levelDef !== def) return;
+      sfx.play('oracle');
+      bus.emit('toast', { text: `ORACLE: ${tip}` });
+    });
+  }
+
+  /**
+   * After the third death on a level, and every second death after that, the
+   * ORACLE offers a tip: AI-written when a gateway answers, authored otherwise.
+   */
+  private maybeOracleHint(): void {
+    const deaths = gameState.levelDeaths;
+    if (deaths < 3 || deaths % 2 === 0) return;
+    const def = this.levelDef;
+    void oracleHint(def, deaths).then((tip) => {
+      if (!this.scene.isActive() || this.levelDef !== def) return;
+      this.time.delayedCall(900, () => {
+        sfx.play('oracle');
+        bus.emit('toast', { text: `ORACLE: ${tip}` });
+      });
+    });
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -206,6 +345,7 @@ export class GameScene extends Phaser.Scene {
     if (stomping) {
       enemy.kill();
       player.bounce();
+      sfx.play('stomp');
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
@@ -213,6 +353,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    sfx.play('hurt');
+    this.cameras.main.shake(90, 0.005);
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -223,6 +365,7 @@ export class GameScene extends Phaser.Scene {
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     player.springBounce();
+    sfx.play('spring');
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
 
@@ -233,6 +376,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    sfx.play('die');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -257,7 +401,9 @@ export class GameScene extends Phaser.Scene {
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,
+      timeMs: gameState.levelTimeMs,
     });
+    sfx.play('win');
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
@@ -285,6 +431,8 @@ export class GameScene extends Phaser.Scene {
       coins: gameState.coins,
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
+      timeMs: gameState.levelTimeMs,
+      deaths: gameState.levelDeaths,
     };
 
     this.scene.stop(SCENES.HUD);
@@ -353,4 +501,8 @@ export class GameScene extends Phaser.Scene {
     emitter.explode(quantity);
     this.time.delayedCall(700, () => emitter.destroy());
   }
+}
+
+function hexToRgb(hex: number): [number, number, number] {
+  return [(hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff];
 }

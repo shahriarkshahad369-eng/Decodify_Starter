@@ -4,6 +4,13 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { PacketDrone } from '@/entities/enemies/PacketDrone';
+import { CipherGate } from '@/entities/signal/CipherGate';
+import { Fragment } from '@/entities/signal/Fragment';
+import { Relay } from '@/entities/signal/Relay';
+import { SIG } from '@/core/signalTextures';
+import { oracleLines } from '@/ai/oracle';
+import { gameState } from '@/systems/GameState';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -45,41 +52,57 @@ registerEntity('npc.keeper', (scene, spec) => {
   });
 });
 
-/* ------------------------------------------------- PARTICIPANT ZONE ___ */
+/* ------------------------------------------- SIGNAL LOST (our content) */
 
-// TODO(workshop): register your NPC here (challenge 1).
-// TODO(workshop): register your enemy here (challenge 2).
-// TODO(workshop): register your collectible here (challenge 6).
-//
-// One line each. The walkthroughs are in docs/CHALLENGES.md.
-//
-// Pattern:
-//   import { MyThing } from '@/entities/MyThing';
-//   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+/** A data fragment. Collect them all to decode the level's Cipher Gate. */
+registerEntity('fragment', (scene, spec) => new Fragment(scene, spec.x, spec.y));
+
+/** A gate that opens when enough fragments are decoded. Optional `required`. */
+registerEntity('gate.cipher', (scene, spec) => {
+  const required = typeof spec.required === 'number' ? spec.required : undefined;
+  return new CipherGate(scene, spec.x, spec.y, required);
+});
+
+/** A relay checkpoint. Lit if it is the relay the player respawned at. */
+registerEntity('relay', (scene, spec) => {
+  const cp = gameState.checkpoint;
+  const lit = !!cp && cp.levelId === scene.levelDef.id && cp.x === spec.x && cp.y === spec.y;
+  return new Relay(scene, spec.x, spec.y, lit);
+});
+
+/** A flying sine-wave patrol enemy. Options: `range`, `amp` (tiles), `speed`. */
+registerEntity(
+  'enemy.drone',
+  (scene, spec) =>
+    new PacketDrone(scene, spec.x, spec.y, {
+      range: typeof spec.range === 'number' ? spec.range : undefined,
+      amp: typeof spec.amp === 'number' ? spec.amp : undefined,
+      speed: typeof spec.speed === 'number' ? spec.speed : undefined,
+    }),
+);
 
 /**
- * A second NPC type. Copy this pattern for your own characters.
- *
- *   import { Npc } from '@/entities/Npc';
- *
- *   registerEntity('npc.smith', (scene, spec) =>
- *     new Npc(scene, spec.x, spec.y, {
- *       name: 'Smith',
- *       lines: ['I fix things.', 'Mostly things I broke.'],
- *     }),
- *   );
- *
- * Then in any level JSON:
- *
- *   { "type": "npc.smith", "x": 12, "y": 13 }
+ * The ORACLE: an NPC whose dialogue is written live by an LLM when a gateway
+ * is reachable. The JSON `lines` are the offline fallback and show instantly;
+ * AI lines replace them only if and when they arrive. See src/ai/oracle.ts.
  */
-
-/**
- * Your first enemy. Copy `Walker` (src/entities/enemies/Walker.ts) to a new
- * file, change how it moves, then register it here.
- *
- *   import { MySlime } from '@/entities/enemies/MySlime';
- *   registerEntity('enemy.slime', (scene, spec) => new MySlime(scene, spec.x, spec.y));
- */
-
-// Nothing else needed: importing this file runs the registrations.
+registerEntity('npc.oracle', (scene, spec) => {
+  const fallback = Array.isArray(spec.lines) ? spec.lines.map(String) : ['...signal weak...'];
+  const npc = new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'ORACLE'),
+    lines: fallback,
+    texture: SIG.oracle,
+  });
+  scene.tweens.add({
+    targets: npc,
+    y: npc.y - 4,
+    duration: 900,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.easeInOut',
+  });
+  void oracleLines(scene.levelDef, fallback).then((lines) => {
+    if (npc.active) npc.setLines(lines);
+  });
+  return npc;
+});

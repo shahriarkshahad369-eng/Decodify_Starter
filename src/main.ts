@@ -10,6 +10,8 @@ import { HudScene } from '@/scenes/HudScene';
 import { LevelSelectScene } from '@/scenes/LevelSelectScene';
 import { PauseScene } from '@/scenes/PauseScene';
 import { ResultScene } from '@/scenes/ResultScene';
+import { bus } from '@/core/EventBus';
+import { sfx } from '@/systems/Sfx';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -53,5 +55,12 @@ declare global {
 }
 
 window.__DECODIFY__ = game;
+
+// M toggles the synth sound effects anywhere in the game (saved between visits).
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'KeyM' || event.repeat) return;
+  const muted = sfx.toggleMute();
+  bus.emit('toast', { text: muted ? 'Sound off (M)' : 'Sound on (M)' });
+});
 
 export default game;

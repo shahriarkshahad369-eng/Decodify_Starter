@@ -6,6 +6,8 @@ import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
+import { formatTime } from '@/utils/math';
+import { sfx } from '@/systems/Sfx';
 
 /** End-of-level / game-over screen. */
 export class ResultScene extends Phaser.Scene {
@@ -28,7 +30,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 100, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',
@@ -40,7 +42,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
+      .text(GAME.WIDTH / 2, 152, level?.name ?? data.levelId, {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
@@ -53,16 +55,18 @@ export class ResultScene extends Phaser.Scene {
           `Coins collected   ${data.coins}`,
           `Score             ${data.score}`,
           `Lives remaining   ${data.lives}`,
+          `Time              ${formatTime(data.timeMs ?? 0)}`,
+          `Deaths            ${data.deaths ?? 0}`,
         ]
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 188, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: 5,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
@@ -71,8 +75,9 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
+          330,
+          `best on this level   ${best.coins} coins  ·  ${best.score} pts` +
+            (best.timeMs ? `  ·  ${formatTime(best.timeMs)}` : ''),
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',
@@ -114,6 +119,7 @@ export class ResultScene extends Phaser.Scene {
       else this.toSelect();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
+    if (!complete) sfx.play('denied');
     this.input.keyboard?.on('keydown-R', () => this.retry());
   }
 

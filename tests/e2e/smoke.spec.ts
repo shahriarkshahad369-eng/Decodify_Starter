@@ -112,3 +112,42 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(await activeScenes(page)).toContain('Hud');
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('U unlocks Signal Lost; each new level boots and its fragments open the gate', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  await page.keyboard.press('KeyU');
+  await page.waitForTimeout(400);
+
+  const unlocked = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('decodify.save.v1') ?? '{}').unlocked ?? [],
+  );
+  expect(unlocked).toEqual(expect.arrayContaining(['2-1', '2-2', '2-3']));
+
+  for (const id of ['2-1', '2-2', '2-3']) {
+    await page.evaluate((levelId) => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      game.scene.getScenes(true).forEach((s: any) => game.scene.stop(s.scene.key));
+      game.scene.start('Game', { levelId });
+    }, id);
+    await page.waitForTimeout(800);
+
+    // Collect every fragment by moving the player onto it; any gate must open.
+    const gateOpen = await page.evaluate(async () => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      for (const fragment of scene.groups.fragments.getChildren()) {
+        scene.player.body.reset(fragment.x, fragment.y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      return scene.groups.gates.getChildren().every((gate: any) => gate.isOpen);
+    });
+    expect(gateOpen).toBe(true);
+  }
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});

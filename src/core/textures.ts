@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { seededRandom } from '@/utils/math';
+import { createSignalTextures } from '@/core/signalTextures';
 
 /**
  * All art in the starter is **generated at runtime** with the canvas API.
@@ -453,6 +454,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+
+  createSignalTextures(scene);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

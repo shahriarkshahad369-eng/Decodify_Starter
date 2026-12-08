@@ -6,7 +6,10 @@
  */
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'bit0' | 'bit1';
+
+/** Which Bit-Flip tile set is currently solid. Every jump flips it. */
+export type BitValue = 0 | 1;
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -47,9 +50,14 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /**
+   * Authored tips the ORACLE falls back to when a player keeps dying and the
+   * AI gateway is offline. Optional.
+   */
+  tips?: string[];
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'circuit';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -58,6 +66,10 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Optional neon grid colour drawn behind the hills (circuit worlds). */
+  grid?: number;
+  /** Which tile art set to draw solids with. Defaults to grass and dirt. */
+  tiles?: 'grass' | 'circuit';
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -76,6 +88,13 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'bit:changed': { bit: BitValue };
+  'fragments:changed': { got: number; total: number };
+  'gate:opened': { levelId: string };
+  'checkpoint:reached': { x: number; y: number };
+  'player:jumped': { x: number; y: number };
+  'deaths:changed': { deaths: number };
+  'oracle:status': { online: boolean };
   'tuning:changed': { key: string; value: number };
 }
 
@@ -86,4 +105,8 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  /** Milliseconds spent on the level (complete runs only). */
+  timeMs?: number;
+  /** Deaths on this level during the run. */
+  deaths?: number;
 }

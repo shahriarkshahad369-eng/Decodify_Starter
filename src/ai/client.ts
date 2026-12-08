@@ -51,6 +51,16 @@ export function aiConfig(): AiConfig {
 }
 
 /**
+ * True when an AI gateway has been configured in `.env.local`
+ * (`VITE_AI_BASE_URL`). Without it, Decodify never makes a network request:
+ * judges running a clean clone get the authored, offline content and a
+ * console with zero failed-request errors.
+ */
+export function aiConfigured(): boolean {
+  return env('VITE_AI_BASE_URL') !== undefined;
+}
+
+/**
  * Ask the gateway for plain text. Returns `null` for every failure (offline,
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */

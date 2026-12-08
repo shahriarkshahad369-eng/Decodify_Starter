@@ -106,7 +106,9 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     fail('`playerStart` is outside the map');
   } else {
     const startChar = rows[Math.floor(start.y)]?.[Math.floor(start.x)] ?? '.';
-    if (kindForChar(level as LevelDef, startChar) === 'solid') {
+    const startKind = kindForChar(level as LevelDef, startChar);
+    // `bit0` tiles are solid when a level starts, so they block a spawn too.
+    if (startKind === 'solid' || startKind === 'bit0') {
       fail('`playerStart` is inside a solid tile');
     }
   }

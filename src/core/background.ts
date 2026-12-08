@@ -19,6 +19,18 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   sun.fillStyle(0xffffff, 0.3);
   sun.fillCircle(GAME.WIDTH - 150, 110, 52);
 
+  if (theme.grid !== undefined) {
+    // Circuit worlds: a slow-scrolling neon grid behind the hills.
+    const gridWidth = widthPx * 0.2 + GAME.WIDTH;
+    const grid = scene.add
+      .graphics()
+      .setScrollFactor(0.2)
+      .setDepth(DEPTH.hills - 2);
+    grid.lineStyle(1, theme.grid, 0.55);
+    for (let x = 0; x < gridWidth + 64; x += 48) grid.lineBetween(x, 0, x, GAME.HEIGHT);
+    for (let y = 0; y < GAME.HEIGHT; y += 48) grid.lineBetween(0, y, gridWidth + 64, y);
+  }
+
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
   far.fillStyle(theme.hillFar, 1);

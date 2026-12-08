@@ -2,13 +2,21 @@ import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
+import { SIG } from '@/core/signalTextures';
+import { resolveTheme } from '@/config/theme';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
-import type { LevelDef, TileKind } from '@/types';
+import type { BitValue, LevelDef, TileKind } from '@/types';
+
+/** One Bit-Flip tile: its art plus its own static body. */
+interface BitTile {
+  image: Phaser.GameObjects.Image;
+  body: Phaser.Physics.Arcade.StaticBody;
+}
 
 /**
  * Turns a level definition into a playable world.
@@ -33,6 +41,13 @@ export class LevelManager {
 
   goal?: Goal;
 
+  /** Bit-Flip tiles, by the bit value that makes them solid. */
+  readonly bits: Record<BitValue, Phaser.Physics.Arcade.StaticGroup>;
+  private bitTiles: Record<BitValue, BitTile[]> = { 0: [], 1: [] };
+  /** Tiles that should be solid but are waiting for the player to step out. */
+  private pendingBits: BitTile[] = [];
+  private activeBit: BitValue = 0;
+
   private solidGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
@@ -48,6 +63,55 @@ export class LevelManager {
 
     this.solids = scene.physics.add.staticGroup();
     this.oneways = scene.physics.add.staticGroup();
+    this.bits = { 0: scene.physics.add.staticGroup(), 1: scene.physics.add.staticGroup() };
+  }
+
+  /** True when the level uses Bit-Flip tiles at all. */
+  get hasBits(): boolean {
+    return this.bitTiles[0].length + this.bitTiles[1].length > 0;
+  }
+
+  get bit(): BitValue {
+    return this.activeBit;
+  }
+
+  /**
+   * Make `bit` the solid set. A tile that would materialise inside the player
+   * stays ghosted until they leave it, so a flip can never trap or crush you.
+   */
+  setBit(bit: BitValue, avoid?: Phaser.Physics.Arcade.Body): void {
+    this.activeBit = bit;
+    this.pendingBits = [];
+    const off: BitValue = bit === 0 ? 1 : 0;
+    for (const tile of this.bitTiles[off]) this.applyBit(tile, false);
+    for (const tile of this.bitTiles[bit]) {
+      if (avoid && this.overlaps(tile.body, avoid)) {
+        this.applyBit(tile, false);
+        tile.image.setAlpha(0.6);
+        this.pendingBits.push(tile);
+      } else {
+        this.applyBit(tile, true);
+      }
+    }
+  }
+
+  /** Call every frame: solidify pending tiles once the player has left them. */
+  updatePending(avoid: Phaser.Physics.Arcade.Body): void {
+    if (this.pendingBits.length === 0) return;
+    this.pendingBits = this.pendingBits.filter((tile) => {
+      if (this.overlaps(tile.body, avoid)) return true;
+      this.applyBit(tile, true);
+      return false;
+    });
+  }
+
+  private overlaps(a: Phaser.Physics.Arcade.StaticBody, b: Phaser.Physics.Arcade.Body): boolean {
+    return a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+  }
+
+  private applyBit(tile: BitTile, solid: boolean): void {
+    tile.body.enable = solid;
+    tile.image.setAlpha(solid ? 1 : 0.18);
   }
 
   build(): void {
@@ -78,6 +142,7 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const circuit = resolveTheme(this.def.theme).tiles === 'circuit';
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -90,9 +155,23 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+            const top = circuit ? SIG.circuitTop : TEX.tileGrass;
+            const fill = circuit ? SIG.circuit : TEX.tileDirt;
+            this.scene.add.image(px, py, exposedTop ? top : fill).setDepth(DEPTH.tiles);
+            break;
+          }
+          case 'bit0':
+          case 'bit1': {
+            const bit: BitValue = kind === 'bit0' ? 0 : 1;
+            const image = this.scene.add
+              .image(px, py, bit === 0 ? SIG.bit0 : SIG.bit1)
               .setDepth(DEPTH.tiles);
+            const rect = this.scene.add.rectangle(px, py, this.tileSize, this.tileSize, 0, 0);
+            this.scene.physics.add.existing(rect, true);
+            this.bits[bit].add(rect);
+            const tile = { image, body: rect.body as Phaser.Physics.Arcade.StaticBody };
+            this.bitTiles[bit].push(tile);
+            this.applyBit(tile, bit === 0);
             break;
           }
           case 'oneway':

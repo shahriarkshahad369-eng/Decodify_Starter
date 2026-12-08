@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
+import { gameState } from '@/systems/GameState';
+import { sfx } from '@/systems/Sfx';
 
 /** Pause overlay. Runs above the frozen game scene. */
 export class PauseScene extends Phaser.Scene {
@@ -14,6 +16,8 @@ export class PauseScene extends Phaser.Scene {
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
+    sfx.setMusicVolume(0.12);
+    this.events.once('shutdown', () => sfx.setMusicVolume(0.35));
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
@@ -37,7 +41,7 @@ export class PauseScene extends Phaser.Scene {
       primary: true,
       onClick: () => this.resume(),
     });
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', { onClick: () => this.restart() });
+    new Button(this, GAME.WIDTH / 2, 292, 'Restart from start', { onClick: () => this.restart() });
     new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
 
     this.add
@@ -60,7 +64,10 @@ export class PauseScene extends Phaser.Scene {
     this.scene.stop();
   }
 
+  /** A full restart: forget relays and banked fragments (in-game R keeps them). */
   private restart(): void {
+    gameState.clearCheckpoint();
+    gameState.levelTimeMs = 0;
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);

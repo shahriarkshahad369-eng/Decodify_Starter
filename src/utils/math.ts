@@ -30,3 +30,12 @@ export function seededRandom(seed: number): () => number {
     return state / 0xffffffff;
   };
 }
+
+/** Format milliseconds as m:ss.t for the HUD and result screens. */
+export function formatTime(ms: number): string {
+  const safe = Math.max(0, Math.floor(ms));
+  const minutes = Math.floor(safe / 60000);
+  const seconds = Math.floor((safe % 60000) / 1000);
+  const tenths = Math.floor((safe % 1000) / 100);
+  return `${minutes}:${String(seconds).padStart(2, '0')}.${tenths}`;
+}
