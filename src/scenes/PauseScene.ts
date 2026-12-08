@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
+import { addMenuNav } from '@/ui/MenuNav';
 import { input } from '@/systems/InputManager';
 import { gameState } from '@/systems/GameState';
 import { sfx } from '@/systems/Sfx';
@@ -16,11 +17,13 @@ export class PauseScene extends Phaser.Scene {
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
+    // Draw above the HUD too, so the overlay dims everything behind the menu.
+    this.scene.bringToTop();
     sfx.setMusicVolume(0.12);
     this.events.once('shutdown', () => sfx.setMusicVolume(0.35));
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.82)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay - 1);
@@ -37,19 +40,41 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
+    const resume = new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
       primary: true,
+      width: 300,
+      height: 50,
       onClick: () => this.resume(),
     });
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart from start', { onClick: () => this.restart() });
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    const restart = new Button(this, GAME.WIDTH / 2, 296, 'Restart from start', {
+      width: 300,
+      height: 50,
+      onClick: () => this.restart(),
+    });
+    const quit = new Button(this, GAME.WIDTH / 2, 360, 'Quit to level select', {
+      width: 300,
+      height: 50,
+      onClick: () => this.quit(),
+    });
+    addMenuNav(this, [
+      { button: resume, action: () => this.resume() },
+      { button: restart, action: () => this.restart() },
+      { button: quit, action: () => this.quit() },
+    ]);
 
     this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: '#c9d6e8',
-      })
+      .text(
+        GAME.WIDTH / 2,
+        432,
+        '↑ ↓  choose    ENTER  select    ESC / P  resume    R  restart    Q  quit',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '14px',
+          color: '#ffffff',
+          backgroundColor: '#0b1220',
+          padding: { x: 10, y: 6 },
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 

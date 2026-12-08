@@ -14,6 +14,9 @@ interface Card {
   container: Phaser.GameObjects.Container;
   frame: Phaser.GameObjects.Rectangle;
   locked: boolean;
+  /** Which world row the card is in, and its position in that row. */
+  row: number;
+  col: number;
 }
 
 /**
@@ -29,6 +32,11 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Scene instances are reused, so clear state left from the last visit
+    // (otherwise a restart after U keeps stale, destroyed cards around).
+    this.cards = [];
+    this.selected = 0;
+
     const theme = resolveTheme('circuit');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -62,7 +70,7 @@ export class LevelSelectScene extends Phaser.Scene {
         .setOrigin(0.5);
 
       world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, 132 + worldIndex * 190 + 84);
+        this.createCard(world, level, worldIndex, localIndex, 132 + worldIndex * 190 + 84);
       });
       worldIndex += 1;
     }
@@ -71,35 +79,76 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
-        '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
+        '← → ↑ ↓  select      ENTER  play      1-9  quick play      U  unlock all      ESC  back',
         { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
     this.select(0);
 
-    this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
-    this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
-      sfx.play('gate');
-      this.scene.restart();
-    });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
-      const match = /^Digit([1-9])$/.exec(event.code);
-      if (!match) return;
-      const index = Number(match[1]) - 1;
+    // Keys are read from the window directly. The game's InputManager calls
+    // preventDefault on arrows and Space (so the page never scrolls), and
+    // Phaser's own keyboard ignores events that were already prevented, so
+    // `keydown-LEFT` style listeners would never fire here.
+    const onKey = (event: KeyboardEvent): void => this.handleKey(event);
+    window.addEventListener('keydown', onKey);
+    this.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
+  }
+
+  private handleKey(event: KeyboardEvent): void {
+    if (!this.scene.isActive()) return;
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+    if (digit) {
+      const index = Number(digit[1]) - 1;
       if (index < this.cards.length) {
         this.select(index);
         this.startSelected();
       }
-    });
+      return;
+    }
+    switch (event.code) {
+      case 'ArrowLeft':
+      case 'KeyA':
+        this.move(-1);
+        break;
+      case 'ArrowRight':
+      case 'KeyD':
+        this.move(1);
+        break;
+      case 'ArrowUp':
+      case 'KeyW':
+        this.moveRow(-1);
+        break;
+      case 'ArrowDown':
+      case 'KeyS':
+        this.moveRow(1);
+        break;
+      case 'Enter':
+      case 'NumpadEnter':
+      case 'Space':
+        if (!event.repeat) this.startSelected();
+        break;
+      case 'KeyU':
+        if (event.repeat) break;
+        save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+        sfx.play('gate');
+        this.scene.restart();
+        break;
+      case 'Escape':
+        this.scene.start(SCENES.TITLE);
+        break;
+      default:
+        break;
+    }
   }
 
-  private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
+  private createCard(
+    world: World,
+    level: LevelDef,
+    row: number,
+    localIndex: number,
+    y: number,
+  ): void {
     const unlocked = save.isUnlocked(level.id);
     const width = 220;
     const height = 128;
@@ -132,16 +181,21 @@ export class LevelSelectScene extends Phaser.Scene {
     const stats = this.add
       .text(
         0,
-        18,
+        20,
         best
-          ? `best  ${best.coins} coins  ·  ${best.score} pts` +
-              (best.timeMs ? `\n${formatTime(best.timeMs)}` : '')
+          ? `${best.coins} coins  ·  ${best.score} pts` +
+              (best.timeMs
+                ? `
+best time  ${formatTime(best.timeMs)}`
+                : '')
           : 'not played yet',
         {
           fontFamily: GAME.MONO,
           fontSize: '12px',
-          color: '#b9c9dd',
+          color: best ? '#ffe9a8' : '#b9c9dd',
           align: 'center',
+          lineSpacing: 3,
+          wordWrap: { width: width - 24 },
         },
       )
       .setOrigin(0.5);
@@ -166,7 +220,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.startSelected();
     });
 
-    this.cards.push({ level, container, frame, locked: !unlocked });
+    this.cards.push({ level, container, frame, locked: !unlocked, row, col: localIndex });
   }
 
   private select(index: number): void {
@@ -182,6 +236,19 @@ export class LevelSelectScene extends Phaser.Scene {
   private move(delta: number): void {
     sfx.play('select');
     this.select(this.selected + delta);
+  }
+
+  /** Jump to the world row above or below, keeping roughly the same column. */
+  private moveRow(delta: number): void {
+    const current = this.cards[this.selected];
+    if (!current) return;
+    const rows = Math.max(...this.cards.map((c) => c.row)) + 1;
+    const target = (current.row + delta + rows) % rows;
+    const inRow = this.cards.filter((c) => c.row === target);
+    if (inRow.length === 0) return;
+    const pick = inRow[Math.min(current.col, inRow.length - 1)];
+    sfx.play('select');
+    this.select(this.cards.indexOf(pick));
   }
 
   private startSelected(): void {

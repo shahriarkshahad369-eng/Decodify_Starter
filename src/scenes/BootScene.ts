@@ -176,7 +176,13 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
-    this.input.keyboard?.on('keydown-SPACE', () => this.play());
+    // Space is pre-empted by InputManager (preventDefault), which Phaser's
+    // keyboard ignores, so listen on the window for it.
+    const onSpace = (event: KeyboardEvent): void => {
+      if (event.code === 'Space' && !event.repeat && this.scene.isActive()) this.play();
+    };
+    window.addEventListener('keydown', onSpace);
+    this.events.once('shutdown', () => window.removeEventListener('keydown', onSpace));
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
   }

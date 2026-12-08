@@ -5,6 +5,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
+import { addMenuNav, type MenuItem } from '@/ui/MenuNav';
 import type { RunResult } from '@/types';
 import { formatTime } from '@/utils/math';
 import { sfx } from '@/systems/Sfx';
@@ -65,7 +66,7 @@ export class ResultScene extends Phaser.Scene {
         fontFamily: GAME.MONO,
         fontSize: '16px',
         color: '#dbe7ff',
-        align: 'center',
+        align: 'left',
         lineSpacing: 5,
       })
       .setOrigin(0.5, 0)
@@ -88,36 +89,38 @@ export class ResultScene extends Phaser.Scene {
         .setDepth(DEPTH.overlay);
     }
 
+    const menu: MenuItem[] = [];
+    const add = (y: number, label: string, primary: boolean, action: () => void): void => {
+      const button = new Button(this, GAME.WIDTH / 2, y, label, {
+        primary,
+        width: 300,
+        height: 50,
+        onClick: action,
+      });
+      menu.push({ button, action });
+    };
     if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
-        primary: true,
-        onClick: () => this.startNext(next.id),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
+      add(392, `Next: ${next.name}`, true, () => this.startNext(next.id));
+      add(452, 'Retry this level', false, () => this.retry());
+    } else if (complete) {
+      add(392, 'Back to level select', true, () => this.toSelect());
+      add(452, 'Retry this level', false, () => this.retry());
     } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
-      });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
+      add(392, 'Try again', true, () => this.retry());
+      add(452, 'Level select', false, () => this.toSelect());
     }
+    addMenuNav(this, menu);
 
     this.add
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
-        complete && next
-          ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
+        '↑ ↓  choose      ENTER  select      R  retry      ESC  level select',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.input.keyboard?.on('keydown-ENTER', () => {
-      if (complete && next) this.startNext(next.id);
-      else this.toSelect();
-    });
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     if (!complete) sfx.play('denied');
     this.input.keyboard?.on('keydown-R', () => this.retry());
