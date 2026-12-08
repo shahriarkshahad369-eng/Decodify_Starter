@@ -1,30 +1,26 @@
-# Put your audio here
+# Audio
 
-The base game is **silent on purpose**. Sound is
-[challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in.
+Original sound effects and music for Decodify: Signal Lost. All of them are
+rendered by `scripts/make-audio.ts` from the note tables in
+`src/systems/Sfx.ts`, so there is no third-party licence.
 
-Suggested files:
+| File           | When                         |
+| -------------- | ---------------------------- |
+| `jump.wav`     | player jumps                 |
+| `flip.wav`     | the bits flip                |
+| `coin.wav`     | coin collected               |
+| `fragment.wav` | fragment or data chip        |
+| `stomp.wav`    | enemy stomped                |
+| `hurt.wav`     | player hit                   |
+| `die.wav`      | player dies                  |
+| `spring.wav`   | spring launch                |
+| `gate.wav`     | Cipher Gate opens            |
+| `relay.wav`    | relay checkpoint             |
+| `win.wav`      | level complete               |
+| `select.wav`   | menu select                  |
+| `denied.wav`   | locked level                 |
+| `oracle.wav`   | ORACLE speaks                |
+| `music.wav`    | looping level theme (2.56 s) |
 
-| Key     | File        | When                |
-| ------- | ----------- | ------------------- |
-| `jump`  | `jump.wav`  | player jumps        |
-| `coin`  | `coin.wav`  | coin collected      |
-| `stomp` | `stomp.wav` | enemy stomped       |
-| `music` | `music.ogg` | looping level theme |
-
-Load them in `src/scenes/BootScene.ts` → `PreloadScene.preload()`:
-
-```ts
-this.load.audio('jump', 'audio/jump.wav');
-this.load.audio('music', 'audio/music.ogg');
-```
-
-Keep files small, and guard playback so deleting this folder never breaks the
-game:
-
-```ts
-if (scene.sound.get(key)) scene.sound.play(key, { volume: 0.6 });
-```
-
-Only use audio you can license. Record the source and license in
-`docs/ASSETS.md` or a `CREDITS.md`.
+Rebuild with `npx tsx scripts/make-audio.ts`. If any file is missing, the game
+plays that sound with its built-in synth instead.

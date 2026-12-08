@@ -5,18 +5,33 @@ import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
+import { IMAGE_FILES } from '@/core/imageFiles';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
 /**
- * Boot: build the generated art and restore tuning, then move on.
- * Nothing is drawn here — this scene exists so the rest of the game can assume
- * textures already exist. Animations are registered at the end of preload, so
+ * Boot: load the art files in public/images, draw any texture whose file is
+ * missing, restore tuning, then move on. After this scene the rest of the game
+ * can assume every texture exists. Animations are registered at the end of preload, so
  * custom spritesheets have loaded by then.
  */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super(SCENES.BOOT);
+  }
+
+  preload(): void {
+    // A missing or broken file only logs a warning; the texture is drawn below.
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      console.warn(`[assets] ${file.src} not found, drawing "${file.key}" in code instead.`);
+    });
+    for (const { key, frame } of IMAGE_FILES) {
+      if (frame) {
+        this.load.spritesheet(key, `images/${key}.png`, { frameWidth: frame, frameHeight: frame });
+      } else {
+        this.load.image(key, `images/${key}.png`);
+      }
+    }
   }
 
   create(): void {
@@ -143,7 +158,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         GAME.HEIGHT - 50,
-        'All art, music and sound are generated in code. No third-party assets.',
+        'Original art (public/images) and audio (public/audio). No third-party assets.',
         {
           fontFamily: GAME.MONO,
           fontSize: '11px',

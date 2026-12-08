@@ -55,7 +55,7 @@
     },
     {
   "type": "npc.keeper",
-  "x": 30,
+  "x": 27,
   "y": 14,
   "name": "Nova",
   "lines": [

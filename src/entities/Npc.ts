@@ -100,19 +100,17 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.bubble?.destroy();
     const line = this.lines[this.lineIndex % this.lines.length];
     const more =
-      this.lines.length > 1
-        ? `\n(${this.lineIndex + 1}/${this.lines.length}  jump for next)`
-        : '';
+      this.lines.length > 1 ? `\n(${this.lineIndex + 1}/${this.lines.length}  jump for next)` : '';
 
     const bubble = this.scene.add
-      .text(this.x, this.y - 24, line + more, {
+      .text(this.x, this.y - 26, line + more, {
         fontFamily: GAME.FONT,
-        fontSize: '12px',
+        fontSize: '13px',
         color: '#0d1117',
         backgroundColor: '#f4f8ff',
         padding: { x: 8, y: 6 },
         align: 'center',
-        wordWrap: { width: 200 },
+        wordWrap: { width: 230 },
       })
       .setOrigin(0.5, 1)
       .setDepth(DEPTH.npcs + 1)

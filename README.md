@@ -12,7 +12,7 @@
 | 2-2   | **Packet Storm** | Packet drones, a spring that does _not_ flip bits, a drone-guarded bridge you must cross without jumping, a 0/1 staircase, a moving platform, and 3 fragments that open the Cipher Gate. |
 | 2-3   | **Cipher Core**  | Everything at once: split bridges (flip at the seam), an elevator over a tall wall, a drone gauntlet, 4 fragments, 4 relays, and a final stepping-stone run.                             |
 
-All three use a new `circuit` theme (neon grid background, circuit-board tiles). Levels 1-1 and 1-2 from the starter are unchanged, and play continues from 1-2 into 2-1.
+All three use a new `circuit` theme (neon grid background, circuit-board tiles). World 1 was rebuilt as a tutorial for these ideas: **1-1 Boot Sequence** teaches fragments and the Cipher Gate, and **1-2 First Flip** introduces bit-flipping, springs, a moving platform and a split bridge in safe spots. Play continues from 1-2 into 2-1. NPC dialogue advances when you jump next to the speaker.
 
 ### Original mechanics and entities
 
@@ -33,11 +33,11 @@ Springs now always give their full launch (no jump-cut), so walking onto one is 
 
 ### Polish and feedback
 
-- **Synth audio, no files:** `src/systems/Sfx.ts` builds every sound with Web Audio (jump, flip, coin, fragment, stomp, hurt, death, spring, relay, gate, win, menu). There is also a looping chiptune that is ducked while paused. Audio starts on the first key press or tap, and **M** mutes everything (saved between visits). The game plays fine with no audio device.
+- **Audio files with a synth fallback:** `public/audio` holds a WAV for every sound and the music loop. If one is missing, `src/systems/Sfx.ts` builds it with Web Audio instead (jump, flip, coin, fragment, stomp, hurt, death, spring, relay, gate, win, menu). There is also a looping chiptune that is ducked while paused. Audio starts on the first key press or tap, and **M** mutes everything (saved between visits). The game plays fine with no audio device.
 - **HUD:** fragment counter, a `BIT 0/1` indicator that pulses on flip, a level timer, a death counter, an ORACLE status line, and a mute indicator.
 - **Juice:** a colour flash on every flip, camera shake on hits and gate opening, particle bursts on fragments, relays and gates.
 - **Flow:** Level Select now fits two worlds, with best time per level. The Result screen shows time, deaths and best time. Pause "Restart from start" clears relays, while in-game **R** restarts from the last relay.
-- **Hero:** the hero is redrawn in code as the Courier, with a teal body, a magenta scarf and a glowing antenna.
+- **Hero:** the Courier is a red round robot with a chip on its chest and a glowing antenna, from a sprite sheet our team made (`public/images/hero.png`, 8 frames of 32×32). If that file is missing, the game falls back to a teal Courier drawn in code (`drawHero`).
 - **Backgrounds:** dark-sky themes (circuit, cave) now get a star field.
 - **Feel:** coyote time is 120 ms (was 110) and the jump buffer is 150 ms (was 130). Values were tuned live with `~` and committed in `src/config/physics.ts`.
 - **Title:** circuit theme, a "Signal Lost" tagline and a controls line. The name **DECODIFY** is unchanged.
@@ -68,28 +68,28 @@ Springs now always give their full launch (no jump-cut), so walking onto one is 
 
 ## Asset credits
 
-- **Art:** every sprite and tile is drawn procedurally in code (`src/core/textures.ts` from the starter, plus `src/core/signalTextures.ts` for Signal Lost: circuit tiles, bit blocks, fragments, gate, relay, drone, ORACLE).
-- **Audio:** every sound effect and the music loop are synthesised at runtime with the Web Audio API (`src/systems/Sfx.ts`).
+- **Art (`public/images/`, 23 PNGs):** original pixel art made for this game. The hero sheet (`hero.png`, the red robot Courier) was drawn by our team and sliced into 8 frames of 32×32 with a transparent background. Every other PNG was rendered from the game's own drawing code (`src/core/textures.ts` and `src/core/signalTextures.ts`): walker, NPC, coin, goal, tiles, circuit tiles, bit blocks, fragment, gate, relay, drone, ORACLE and chip. `BootScene` loads them with Phaser's loader (list in `src/core/imageFiles.ts`). If a file is missing, that texture is drawn in code instead.
+- **Audio (`public/audio/`, 15 WAVs):** original sound effects and a seamless music loop, rendered by `scripts/make-audio.ts` from the note tables in `src/systems/Sfx.ts` (run `npx tsx scripts/make-audio.ts` to rebuild them). `Sfx` fetches and decodes them when audio unlocks. Any missing file falls back to the same sound synthesised live with Web Audio.
 - **Fonts:** system fonts only.
 - No third-party assets are used, so there is nothing else to attribute. The title screen says so too.
 - Starter kit: Decodify starter by the Decode December organisers.
 
 ## docs/CHALLENGES.md checklist
 
-|  #  | Challenge                                                                             | Status in this build                                                                                                                                  |
-| :-: | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  1  | NPC in a level, plus a second NPC type                                                | Done. ORACLE, Patch and Byte are placed in World 2. `npc.patch` and `npc.byte` are registered types.                                                  |
-|  2  | A new enemy                                                                           | Done. Packet Drone (`enemy.drone`) is an original flying sine-wave patroller.                                                                         |
-|  3  | Build a level (5+ coins, 2+ enemies, NPC, spring/platform, goal), plus a second world | Done. Three levels in a new World 2. 2-2 has every required element.                                                                                  |
-|  4  | Replace the hero art                                                                  | Done (Path A). The Courier is redrawn in `drawHero`, keeping the same 8-frame contract.                                                               |
-|  5  | Tune and commit physics                                                               | Done. Coyote time and jump buffer are tuned and committed in `physics.ts`. The 4-6 tile stone gaps are clearable with a held jump.                    |
-|  6  | Collectible worth more (`bonusScore`), plus a heart-style pickup in its own group     | Done. Data chips (100 pts) use `Coin.bonusScore`. Relays (own group and collision) restore a life. Fragments are a third pickup type.                 |
-|  7  | A new theme, plus stars on dark skies                                                 | Done. `circuit` theme with a neon grid. Stars on dark skies.                                                                                          |
-|  8  | Double jump via `tryAirJump`                                                          | Done. The Courier's Overclock air jump, which also flips bits.                                                                                        |
-|  9  | Make it yours                                                                         | Done. New tiles and sprites, a second NPC, a level that teaches by layout (the 0-wall in 2-1), and a README change summary.                           |
-| 10  | Cast of three, a rival, hero identity, NPC reacts to progress                         | Done. ORACLE, Patch, Byte, one GLITCH rival, the Courier art and air jump, and lines that change when a gate opens.                                   |
-| 11  | Sound, music, mute                                                                    | Done. Synth SFX for jump, coin, stomp and more, a looping music track, and **M** mute that persists. There are no audio files, so it boots with none. |
-| 12  | AI dynamic content                                                                    | Done. ORACLE dialogue and **H** hints, with authored fallback and no requests when offline.                                                           |
+|  #  | Challenge                                                                             | Status in this build                                                                                                                                                                                           |
+| :-: | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  1  | NPC in a level, plus a second NPC type                                                | Done. Nova (`npc.keeper`) is in 1-2, and ORACLE, Patch and Byte appear in both World 1 and World 2. `npc.patch` and `npc.byte` are registered types.                                                           |
+|  2  | A new enemy                                                                           | Done. Packet Drone (`enemy.drone`) is an original flying sine-wave patroller.                                                                                                                                  |
+|  3  | Build a level (5+ coins, 2+ enemies, NPC, spring/platform, goal), plus a second world | Done. Three levels in a new World 2. 2-2 has every required element.                                                                                                                                           |
+|  4  | Replace the hero art                                                                  | Done (Path B). The red robot Courier is a team-made PNG strip (`public/images/hero.png`) in the same 8-frame order, with `drawHero` as the fallback.                                                           |
+|  5  | Tune and commit physics                                                               | Done. Coyote time and jump buffer are tuned and committed in `physics.ts`. The 4-6 tile stone gaps are clearable with a held jump.                                                                             |
+|  6  | Collectible worth more (`bonusScore`), plus a heart-style pickup in its own group     | Done. Data chips (100 pts) use `Coin.bonusScore`. Relays (own group and collision) restore a life. Fragments are a third pickup type.                                                                          |
+|  7  | A new theme, plus stars on dark skies                                                 | Done. `circuit` theme with a neon grid. Stars on dark skies.                                                                                                                                                   |
+|  8  | Double jump via `tryAirJump`                                                          | Done. The Courier's Overclock air jump, which also flips bits.                                                                                                                                                 |
+|  9  | Make it yours                                                                         | Done. New tiles and sprites, a second NPC, a level that teaches by layout (the 0-wall in 2-1), and a README change summary.                                                                                    |
+| 10  | Cast of three, a rival, hero identity, NPC reacts to progress                         | Done. ORACLE, Patch, Byte, one GLITCH rival, the Courier art and air jump, and lines that change when a gate opens.                                                                                            |
+| 11  | Sound, music, mute                                                                    | Done. WAV files in `public/audio` for jump, coin, stomp and more, a looping music track, and **M** mute that persists. Each sound falls back to a live synth, so it still boots and plays with no audio files. |
+| 12  | AI dynamic content                                                                    | Done. ORACLE dialogue and **H** hints, with authored fallback and no requests when offline.                                                                                                                    |
 
 ## Tests
 

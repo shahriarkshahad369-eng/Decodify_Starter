@@ -84,17 +84,20 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    // Hints and toasts sit in a compact caption just under the HUD bar, over
+    // the sky, so they never cover the ground, coins or characters.
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, 62, '', {
         fontFamily: GAME.FONT,
-        fontSize: '16px',
+        fontSize: '15px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        backgroundColor: '#0b1220f0',
+        padding: { x: 12, y: 7 },
         align: 'center',
-        wordWrap: { width: 620 },
+        lineSpacing: 3,
+        wordWrap: { width: 500 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
@@ -131,12 +134,12 @@ export class HudScene extends Phaser.Scene {
     }
 
     this.oracleText = this.add
-      .text(GAME.WIDTH - 12, 60, '', {
+      .text(GAME.WIDTH - 12, GAME.HEIGHT - 8, '', {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         color: '#b48cff',
       })
-      .setOrigin(1, 0)
+      .setOrigin(1, 1)
       .setShadow(0, 1, '#000000', 2)
       .setDepth(DEPTH.hud);
     this.setOracle(oracleOnline());

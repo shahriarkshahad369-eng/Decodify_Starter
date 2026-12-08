@@ -1,6 +1,12 @@
 /**
- * Synthesised sound effects. No audio files, no licences: every sound is a few
- * oscillator notes built with the Web Audio API at the moment it plays.
+ * Sound effects and music.
+ *
+ * - Each sound is an original WAV file in public/audio (rendered from the note
+ *   tables below by `scripts/make-audio.ts`). Files are fetched and decoded
+ *   when audio unlocks.
+ * - If a file is missing or fails to decode, that sound falls back to the
+ *   built-in synth: the same notes, built with the Web Audio API on the spot.
+ *   Deleting public/audio leaves the game fully playable.
  *
  * - The AudioContext is created lazily on the first user gesture, because
  *   browsers block audio before one.
@@ -25,7 +31,7 @@ export type SfxName =
   | 'denied'
   | 'oracle';
 
-interface Note {
+export interface Note {
   /** Start frequency, Hz. */
   f: number;
   /** Optional end frequency for a slide, Hz. */
@@ -40,7 +46,10 @@ interface Note {
 
 const MUTE_KEY = 'decodify.mute.v1';
 
-const SOUNDS: Record<SfxName, Note[]> = {
+/** Where the audio files live (public/audio), respecting Vite's base path. */
+const AUDIO_BASE = `${(import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/'}audio/`;
+
+export const SOUNDS: Record<SfxName, Note[]> = {
   jump: [{ f: 330, to: 620, len: 0.11, type: 'square', vol: 0.12 }],
   flip: [
     { f: 880, len: 0.05, type: 'square', vol: 0.08 },
@@ -87,9 +96,11 @@ const SOUNDS: Record<SfxName, Note[]> = {
 };
 
 /** A tiny looping chiptune: A minor arpeggio over a walking bass, 16 steps. */
-const MUSIC_STEP_S = 0.16;
-const MUSIC_BASS = [110, 0, 110, 0, 87.31, 0, 87.31, 0, 130.81, 0, 130.81, 0, 98, 0, 123.47, 0];
-const MUSIC_LEAD = [
+export const MUSIC_STEP_S = 0.16;
+export const MUSIC_BASS = [
+  110, 0, 110, 0, 87.31, 0, 87.31, 0, 130.81, 0, 130.81, 0, 98, 0, 123.47, 0,
+];
+export const MUSIC_LEAD = [
   440, 523.25, 659.25, 523.25, 349.23, 440, 523.25, 440, 523.25, 659.25, 783.99, 659.25, 392,
   493.88, 587.33, 493.88,
 ];
@@ -102,6 +113,10 @@ class Sfx {
   private musicStep = 0;
   private musicNextAt = 0;
   private _muted = false;
+  /** Decoded audio files by name. A name absent here plays from the synth. */
+  private buffers = new Map<string, AudioBuffer>();
+  private musicSource: AudioBufferSourceNode | null = null;
+  private filesRequested = false;
 
   constructor() {
     try {
@@ -147,6 +162,7 @@ class Sfx {
         this.music = this.ctx.createGain();
         this.music.gain.value = 0.35;
         this.music.connect(this.master);
+        this.loadFiles();
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       return this.ctx;
@@ -155,15 +171,64 @@ class Sfx {
     }
   }
 
+  /** Fetch and decode every audio file. Failures are silent: synth covers them. */
+  private loadFiles(): void {
+    if (this.filesRequested || !this.ctx) return;
+    this.filesRequested = true;
+    const ctx = this.ctx;
+    for (const name of [...Object.keys(SOUNDS), 'music']) {
+      fetch(`${AUDIO_BASE}${name}.wav`)
+        .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(res.statusText))))
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => {
+          this.buffers.set(name, buffer);
+          if (name === 'music') this.switchToMusicFile();
+        })
+        .catch(() => {
+          // Missing or broken file: keep using the synth for this sound.
+        });
+    }
+  }
+
+  /** Swap the synth loop for the music file once it has loaded. */
+  private switchToMusicFile(): void {
+    const buffer = this.buffers.get('music');
+    if (!buffer || !this.ctx || !this.music || this.musicSource) return;
+    if (this.musicTimer === null) return; // music not started yet; startMusic picks it up
+    clearInterval(this.musicTimer);
+    this.musicTimer = null;
+    // Pick up the file at the bar position the synth reached, so the beat carries on.
+    this.playMusicFile(buffer, (this.musicStep % MUSIC_LEAD.length) * MUSIC_STEP_S);
+  }
+
+  private playMusicFile(buffer: AudioBuffer, offset = 0): void {
+    if (!this.ctx || !this.music) return;
+    try {
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(this.music);
+      source.start(Math.max(this.ctx.currentTime, this.musicNextAt), offset % buffer.duration);
+      this.musicSource = source;
+    } catch {
+      this.musicSource = null;
+    }
+  }
+
   /**
    * Start the background loop. Notes are scheduled slightly ahead on the audio
    * clock by a coarse timer, so the beat stays steady even if a frame hitches.
    */
   startMusic(): void {
-    if (this.musicTimer !== null) return;
+    if (this.musicTimer !== null || this.musicSource) return;
     const ctx = this.ensure();
     if (!ctx || !this.music) return;
     this.musicNextAt = ctx.currentTime + 0.1;
+    const file = this.buffers.get('music');
+    if (file) {
+      this.playMusicFile(file);
+      return;
+    }
     this.musicTimer = setInterval(() => this.scheduleMusic(), 50);
   }
 
@@ -208,6 +273,14 @@ class Sfx {
     const ctx = this.ensure();
     if (!ctx || !this.master) return;
     try {
+      const file = this.buffers.get(name);
+      if (file) {
+        const source = ctx.createBufferSource();
+        source.buffer = file;
+        source.connect(this.master);
+        source.start();
+        return;
+      }
       const now = ctx.currentTime;
       for (const note of SOUNDS[name]) {
         const start = now + (note.at ?? 0);
