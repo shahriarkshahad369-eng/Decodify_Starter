@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { TEX } from '@/core/textures';
 import type { Theme } from '@/types';
 
 /**
@@ -14,6 +15,25 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     .graphics()
     .setScrollFactor(0)
     .setDepth(DEPTH.hills - 1);
+  if (theme.ash) {
+    // Doomsday: a burning red sun and ash drifting down over everything.
+    sun.fillStyle(0xff3b1a, 0.25);
+    sun.fillCircle(GAME.WIDTH - 150, 110, 96);
+    scene.add
+      .particles(0, 0, TEX.particle, {
+        x: { min: 0, max: GAME.WIDTH },
+        y: -10,
+        lifespan: 6000,
+        speedY: { min: 30, max: 70 },
+        speedX: { min: -20, max: 20 },
+        scale: { min: 0.2, max: 0.6 },
+        alpha: { start: 0.7, end: 0 },
+        tint: [0x9a8f8a, 0xff8a4a, 0x5a5250],
+        frequency: 60,
+      })
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hills - 2);
+  }
   sun.fillStyle(0xffffff, 0.18);
   sun.fillCircle(GAME.WIDTH - 150, 110, 80);
   sun.fillStyle(0xffffff, 0.3);

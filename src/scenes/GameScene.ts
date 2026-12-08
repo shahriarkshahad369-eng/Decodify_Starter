@@ -400,7 +400,7 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
-  private killPlayer(): void {
+  killPlayer(): void {
     if (this.dying || this.finished) return;
     this.dying = true;
 

@@ -4,6 +4,18 @@
 
 ## What we added (change summary)
 
+### World 3: Doomsday (endless loop)
+
+Level 3-1 "Endless Doomsday" is a red, ash-filled endless run. A burning wall (`enemy.doomwall`, `src/entities/doomsday/DoomWall.ts`) chases you from the left and kills on contact. Reaching the LOOP gate (`portal.loop`, `src/entities/doomsday/LoopGate.ts`) sends you back to the start for +500 points, and every loop makes the wall faster. A new survivor NPC, Ash (`npc.prophet`), explains the rules. The theme (`doomsday`) adds a red sun and falling ash.
+
+Difficulty rises over time. An invisible director (`doom.director`, `DoomDirector.ts`) raises the THREAT LEVEL by one for every loop and for every 20 seconds you survive, announces it on screen and spawns new doomsday enemies, each in its own file:
+
+- **Meteor** (`Meteor.ts`, from threat 1): a red shadow warns you, then a fireball falls from the sky and bursts. It cannot be stomped.
+- **Ash Wraith** (`AshWraith.ts`, from threat 2, also placed as `enemy.wraith`): drifts toward you and phases between a harmless ghost and a solid, deadly form. Stomp it while it is solid.
+- **Ember Imp** (`EmberImp.ts`, from threat 3, also placed as `enemy.imp`): paces the ground and lobs arcing embers at you. It can be stomped.
+
+Higher threat levels spawn enemies more often, with shorter meteor warnings, faster wraiths and quicker imps.
+
 ### New levels (World 2: Signal Lost)
 
 | Level | Name             | What it teaches                                                                                                                                                                          |

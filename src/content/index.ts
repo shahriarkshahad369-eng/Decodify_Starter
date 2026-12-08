@@ -13,6 +13,11 @@ import { Glitch } from '@/entities/enemies/Glitch';
 import { DataChip } from '@/entities/signal/DataChip';
 import { oracleLines } from '@/ai/oracle';
 import { gameState } from '@/systems/GameState';
+import { DoomWall } from '@/entities/doomsday/DoomWall';
+import { LoopGate } from '@/entities/doomsday/LoopGate';
+import { AshWraith } from '@/entities/doomsday/AshWraith';
+import { DoomDirector } from '@/entities/doomsday/DoomDirector';
+import { EmberImp } from '@/entities/doomsday/EmberImp';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -139,3 +144,27 @@ registerEntity('npc.oracle', (scene, spec) => {
   });
   return npc;
 });
+
+/* ------------------------------------------------ WORLD 3: DOOMSDAY */
+
+/** Ash, the last survivor: a prophet who has watched the network end before. */
+castMember('npc.prophet', 'Ash', 0xff8a5c, [
+  'Ash. Survivor. The network is ending, courier.',
+  'The red wall behind you eats everything. Keep moving.',
+  'Reach the LOOP gate and the end begins again. Faster.',
+  'Watch the sky: a red shadow means a meteor.',
+  'Grey wraiths are ghosts until they glow. Stomp them then.',
+  'Every loop the threat rises. Nobody escapes. You only get further.',
+]);
+
+/** The Doom Wall: chases from the left, faster every loop. One per level. */
+registerEntity('enemy.doomwall', (scene, spec) => {
+  if (gameState.levelDeaths === 0 && !gameState.checkpoint) DoomWall.loops = 0;
+  return new DoomWall(scene, spec.x);
+});
+
+/** The gate at the end of World 3 that loops the run back to the start. */
+registerEntity('portal.loop', (scene, spec) => new LoopGate(scene, spec.x, spec.y));
+registerEntity('enemy.wraith', (scene, spec) => new AshWraith(scene, spec.x, spec.y));
+registerEntity('enemy.imp', (scene, spec) => new EmberImp(scene, spec.x, spec.y));
+registerEntity('doom.director', (scene) => new DoomDirector(scene));

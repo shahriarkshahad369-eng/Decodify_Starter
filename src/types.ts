@@ -57,7 +57,7 @@ export interface LevelDef {
   tips?: string[];
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'circuit';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'circuit' | 'doomsday';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -70,6 +70,8 @@ export interface Theme {
   grid?: number;
   /** Which tile art set to draw solids with. Defaults to grass and dirt. */
   tiles?: 'grass' | 'circuit';
+  /** Falling ash and a burning sun (World 3). */
+  ash?: boolean;
 }
 
 /** Payloads for the global event bus. Add your own events here. */

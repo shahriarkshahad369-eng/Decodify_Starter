@@ -38,6 +38,17 @@ export const THEMES: Record<ThemeName, Theme> = {
     grid: 0x1c3a6b,
     tiles: 'circuit',
   },
+  /** World 3: a burning sky over a collapsing network. */
+  doomsday: {
+    sky: 0x2a0a0a,
+    hillFar: 0x4a1410,
+    hillNear: 0x6b1d12,
+    cloud: 0x3a1a1a,
+    accent: 0xff6a2a,
+    grid: 0x5a1a12,
+    tiles: 'circuit',
+    ash: true,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {
