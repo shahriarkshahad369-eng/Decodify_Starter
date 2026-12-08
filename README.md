@@ -221,7 +221,7 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 | `npm run validate`  | Validate every level JSON                                                              |
 | `npm run format`    | Run Prettier across the project                                                        |
 
-## Deploying (optional)
+## Deploying  (optional)
 
 `vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.
 
