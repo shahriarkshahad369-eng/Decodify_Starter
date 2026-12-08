@@ -229,7 +229,10 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (this.finished) return;
+      // Restart from the last relay with full hearts.
+      gameState.restartLevel(false);
+      this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-H', () => this.askOracle());
     this.input.keyboard?.on('keydown-BACKTICK', () => {

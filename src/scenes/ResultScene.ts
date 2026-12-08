@@ -135,7 +135,9 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private retry(): void {
-    gameState.startRun(this.result.levelId);
+    // Full hearts and a fresh attempt; keep the score earned on earlier levels.
+    if (gameState.currentLevelId === this.result.levelId) gameState.restartLevel(true);
+    else gameState.startRun(this.result.levelId);
     this.scene.start(SCENES.GAME, { levelId: this.result.levelId });
   }
 

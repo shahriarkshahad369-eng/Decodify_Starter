@@ -174,3 +174,33 @@ describe('timers and best times', () => {
     expect(save.bestFor('2-1')).toEqual({ coins: 2, score: 10, timeMs: 4000 });
   });
 });
+
+describe('restarting a level', () => {
+  beforeEach(() => gameState.reset());
+
+  it('refills hearts and rolls score and coins back to the level start', () => {
+    gameState.startRun('1-1');
+    gameState.addScore(200); // earned on 1-1
+    gameState.startLevel('1-2');
+    gameState.addCoin();
+    gameState.addScore(50);
+    gameState.loseLife();
+    gameState.loseLife();
+    gameState.restartLevel(true);
+    expect(gameState.lives).toBe(3);
+    expect(gameState.score).toBe(200);
+    expect(gameState.coins).toBe(0);
+    expect(gameState.levelDeaths).toBe(0);
+  });
+
+  it('restart from a relay keeps the relay but still refills hearts', () => {
+    gameState.startRun('2-2');
+    gameState.reachCheckpoint({ levelId: '2-2', x: 10, y: 20, bit: 0 });
+    gameState.loseLife();
+    gameState.restartLevel(false);
+    expect(gameState.lives).toBe(3);
+    expect(gameState.checkpoint).not.toBeNull();
+    gameState.restartLevel(true);
+    expect(gameState.checkpoint).toBeNull();
+  });
+});

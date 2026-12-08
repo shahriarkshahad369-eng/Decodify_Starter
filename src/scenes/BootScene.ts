@@ -157,21 +157,9 @@ export class TitleScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    this.add
-      .text(
-        centerX,
-        GAME.HEIGHT - 50,
-        'Original art (public/images) and audio (public/audio). No third-party assets.',
-        {
-          fontFamily: GAME.MONO,
-          fontSize: '11px',
-          color: '#7d8ea6',
-        },
-      )
-      .setOrigin(0.5);
-
+    // Empty until R is pressed; it only shows the reset-progress prompts.
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Signal Lost build 1.0   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, '', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -200,9 +188,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer
-          .setText('Signal Lost build 1.0   ·   R resets saved progress')
-          .setColor('#c9d6e8');
+        this.footer.setText('').setColor('#c9d6e8');
       });
       return;
     }

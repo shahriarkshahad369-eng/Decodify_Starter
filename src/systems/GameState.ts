@@ -37,6 +37,9 @@ class GameState {
   levelDeaths = 0;
   /** Time spent on the current level, accumulated across deaths, ms. */
   levelTimeMs = 0;
+  /** Score and coins the run had when this level was entered (restart rolls back to these). */
+  private levelEntryScore = 0;
+  private levelEntryCoins = 0;
 
   startRun(levelId: string): void {
     this.lives = 3;
@@ -57,6 +60,8 @@ class GameState {
       this.securedFragments.clear();
       this.levelDeaths = 0;
       this.levelTimeMs = 0;
+      this.levelEntryScore = this.score;
+      this.levelEntryCoins = this.coins;
     }
     this.currentLevelId = levelId;
     this.levelCoins = 0;
@@ -114,6 +119,30 @@ class GameState {
     this.pendingFragments.clear();
   }
 
+  /**
+   * A player-chosen restart (not a death): hearts refill to full, and score
+   * and coins roll back to what they were when the level was entered, so
+   * re-collecting the same coins never inflates the score.
+   *
+   * `fromStart` also forgets the relay, banked fragments, deaths and timer.
+   * Without it (in-game R) the player restarts at the last relay.
+   */
+  restartLevel(fromStart: boolean): void {
+    this.lives = 3;
+    this.score = this.levelEntryScore;
+    this.coins = this.levelEntryCoins;
+    this.levelCoins = 0;
+    this.pendingFragments.clear();
+    if (fromStart) {
+      this.clearCheckpoint();
+      this.levelDeaths = 0;
+      this.levelTimeMs = 0;
+    }
+    bus.emit('lives:changed', { lives: this.lives });
+    bus.emit('score:changed', { score: this.score });
+    bus.emit('coins:changed', { coins: this.coins });
+  }
+
   reset(): void {
     this.lives = 3;
     this.coins = 0;
@@ -123,6 +152,8 @@ class GameState {
     this.clearCheckpoint();
     this.levelDeaths = 0;
     this.levelTimeMs = 0;
+    this.levelEntryScore = 0;
+    this.levelEntryCoins = 0;
   }
 }
 

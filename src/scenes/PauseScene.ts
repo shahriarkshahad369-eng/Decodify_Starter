@@ -92,10 +92,9 @@ export class PauseScene extends Phaser.Scene {
     this.scene.stop();
   }
 
-  /** A full restart: forget relays and banked fragments (in-game R keeps them). */
+  /** A full restart: full hearts, and forget relays and banked fragments (in-game R keeps them). */
   private restart(): void {
-    gameState.clearCheckpoint();
-    gameState.levelTimeMs = 0;
+    gameState.restartLevel(true);
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
