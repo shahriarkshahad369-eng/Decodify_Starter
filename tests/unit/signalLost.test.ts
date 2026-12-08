@@ -35,6 +35,33 @@ describe('Signal Lost levels', () => {
     }
   });
 
+  it('only uses object types that src/content registers', () => {
+    const known = new Set([
+      'coin',
+      'goal',
+      'enemy.walker',
+      'platform.moving',
+      'npc.keeper',
+      'fragment',
+      'gate.cipher',
+      'relay',
+      'enemy.drone',
+      'enemy.glitch',
+      'npc.oracle',
+      'npc.patch',
+      'npc.byte',
+      'chip',
+    ]);
+    for (const level of WORLD2) {
+      for (const object of level.objects ?? []) expect(known).toContain(object.type);
+    }
+  });
+
+  it('has exactly one GLITCH rival across the whole world', () => {
+    const rivals = WORLD2.flatMap((l) => l.objects ?? []).filter((o) => o.type === 'enemy.glitch');
+    expect(rivals).toHaveLength(1);
+  });
+
   it('levels with a cipher gate also contain fragments to open it', () => {
     for (const level of WORLD2) {
       const types = (level.objects ?? []).map((o) => o.type);

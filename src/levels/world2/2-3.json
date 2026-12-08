@@ -251,9 +251,21 @@
       "y": 14
     },
     {
-      "type": "enemy.walker",
-      "x": 103,
+      "type": "enemy.glitch",
+      "x": 102,
       "y": 14
+    },
+    {
+      "type": "npc.byte",
+      "x": 109,
+      "y": 14,
+      "name": "Byte",
+      "lines": ["You reached the core?!", "Decode the gate, I will hold the map."]
+    },
+    {
+      "type": "chip",
+      "x": 44,
+      "y": 11
     }
   ]
 }

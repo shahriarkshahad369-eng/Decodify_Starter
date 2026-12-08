@@ -312,11 +312,13 @@ function drawWalker(ctx: Ctx): void {
 }
 
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+  // Signal Lost courier: a teal data-runner with a magenta signal scarf and an
+  // antenna that glows cyan (the colour of BIT 0).
+  const ink = '#0b1a24';
+  const body = '#2ec4b6';
+  const bodyDark = '#1b8f86';
+  const scarf = '#ff4fd8';
+  const shoe = '#1c2340';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -372,6 +374,13 @@ function drawHero(ctx: Ctx): void {
     rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
     ctx.fill();
 
+    // antenna with a glowing tip
+    ctx.fillStyle = '#9fb4cc';
+    ctx.fillRect(ox + 19, 2 + bob, 1.5, 6);
+    ctx.fillStyle = hurt ? '#ff6b6b' : '#3ff0d0';
+    circle(ctx, ox + 19.75, 2.5 + bob, 2);
+    ctx.fill();
+
     // scarf
     ctx.fillStyle = scarf;
     rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
@@ -417,7 +426,7 @@ function drawHero(ctx: Ctx): void {
     }
 
     // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
+    ctx.strokeStyle = 'rgba(8, 30, 40, 0.6)';
     ctx.lineWidth = 1;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
     ctx.stroke();

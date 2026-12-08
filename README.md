@@ -24,6 +24,11 @@ All three use a new `circuit` theme (neon grid background, circuit-board tiles).
 | **Packet Drone** (`enemy.drone`)                             | `src/entities/enemies/PacketDrone.ts`                      | A flying enemy that patrols a corridor on a sine wave (`range`, `amp`, `speed`). Stompable for 200 pts. It guards bridges where jumping at it would flip the bridge away.                                                                                                                                                |
 | **ORACLE** (`npc.oracle`)                                    | `src/ai/oracle.ts`, `src/content/index.ts`                 | A floating terminal NPC. Its dialogue is AI-written when a gateway is configured, with authored lines otherwise (see below).                                                                                                                                                                                             |
 
+| **Overclock air jump** (the Courier hero) | `src/content/player.ts` | One extra jump in mid-air, refilled on landing. It flips the bits too, so jump-then-air-jump flips the world twice: that is how you land on top of a 0-wall in 2-1. |
+| **GLITCH** rival (`enemy.glitch`) | `src/entities/enemies/Glitch.ts` | The one recurring rival: a flickering walker that blinks two tiles ahead every 2.2 s, but only onto open floor. It guards the final gate. 300 pts. |
+| **Data chips** (`chip`) | `src/entities/signal/DataChip.ts` | A rare coin worth 100 (uses the new `Coin.bonusScore`). One per level, hidden: on top of the 0-wall (2-1), above the staircase (2-2), over the split bridge (2-3). |
+| **The cast** | `src/content/index.ts` | ORACLE (cryptic AI), **Patch** (tired engineer, `npc.patch`) and **Byte** (over-excited scout, `npc.byte`), each with its own tint and voice. Patch and Byte change their lines once a Cipher Gate opens. |
+
 Springs now always give their full launch (no jump-cut), so walking onto one is enough. That makes them the one way to gain height without flipping bits.
 
 ### Polish and feedback
@@ -32,6 +37,9 @@ Springs now always give their full launch (no jump-cut), so walking onto one is 
 - **HUD:** fragment counter, a `BIT 0/1` indicator that pulses on flip, a level timer, a death counter, an ORACLE status line, and a mute indicator.
 - **Juice:** a colour flash on every flip, camera shake on hits and gate opening, particle bursts on fragments, relays and gates.
 - **Flow:** Level Select now fits two worlds, with best time per level. The Result screen shows time, deaths and best time. Pause "Restart from start" clears relays, while in-game **R** restarts from the last relay.
+- **Hero:** the hero is redrawn in code as the Courier, with a teal body, a magenta scarf and a glowing antenna.
+- **Backgrounds:** dark-sky themes (circuit, cave) now get a star field.
+- **Feel:** coyote time is 120 ms (was 110) and the jump buffer is 150 ms (was 130). Values were tuned live with `~` and committed in `src/config/physics.ts`.
 - **Title:** circuit theme, a "Signal Lost" tagline and a controls line. The name **DECODIFY** is unchanged.
 
 ## Controls
@@ -65,6 +73,23 @@ Springs now always give their full launch (no jump-cut), so walking onto one is 
 - **Fonts:** system fonts only.
 - No third-party assets are used, so there is nothing else to attribute. The title screen says so too.
 - Starter kit: Decodify starter by the Decode December organisers.
+
+## docs/CHALLENGES.md checklist
+
+|  #  | Challenge                                                                             | Status in this build                                                                                                                                  |
+| :-: | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  1  | NPC in a level, plus a second NPC type                                                | Done. ORACLE, Patch and Byte are placed in World 2. `npc.patch` and `npc.byte` are registered types.                                                  |
+|  2  | A new enemy                                                                           | Done. Packet Drone (`enemy.drone`) is an original flying sine-wave patroller.                                                                         |
+|  3  | Build a level (5+ coins, 2+ enemies, NPC, spring/platform, goal), plus a second world | Done. Three levels in a new World 2. 2-2 has every required element.                                                                                  |
+|  4  | Replace the hero art                                                                  | Done (Path A). The Courier is redrawn in `drawHero`, keeping the same 8-frame contract.                                                               |
+|  5  | Tune and commit physics                                                               | Done. Coyote time and jump buffer are tuned and committed in `physics.ts`. The 4-6 tile stone gaps are clearable with a held jump.                    |
+|  6  | Collectible worth more (`bonusScore`), plus a heart-style pickup in its own group     | Done. Data chips (100 pts) use `Coin.bonusScore`. Relays (own group and collision) restore a life. Fragments are a third pickup type.                 |
+|  7  | A new theme, plus stars on dark skies                                                 | Done. `circuit` theme with a neon grid. Stars on dark skies.                                                                                          |
+|  8  | Double jump via `tryAirJump`                                                          | Done. The Courier's Overclock air jump, which also flips bits.                                                                                        |
+|  9  | Make it yours                                                                         | Done. New tiles and sprites, a second NPC, a level that teaches by layout (the 0-wall in 2-1), and a README change summary.                           |
+| 10  | Cast of three, a rival, hero identity, NPC reacts to progress                         | Done. ORACLE, Patch, Byte, one GLITCH rival, the Courier art and air jump, and lines that change when a gate opens.                                   |
+| 11  | Sound, music, mute                                                                    | Done. Synth SFX for jump, coin, stomp and more, a looping music track, and **M** mute that persists. There are no audio files, so it boots with none. |
+| 12  | AI dynamic content                                                                    | Done. ORACLE dialogue and **H** hints, with authored fallback and no requests when offline.                                                           |
 
 ## Tests
 

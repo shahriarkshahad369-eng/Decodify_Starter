@@ -43,7 +43,7 @@
   ],
   "objects": [
     {
-      "type": "npc.keeper",
+      "type": "npc.patch",
       "x": 4,
       "y": 14,
       "name": "Patch",
@@ -258,6 +258,18 @@
       "type": "goal",
       "x": 91,
       "y": 14
+    },
+    {
+      "type": "chip",
+      "x": 57,
+      "y": 3
+    },
+    {
+      "type": "npc.byte",
+      "x": 59,
+      "y": 14,
+      "name": "Byte",
+      "lines": ["Byte here! That platform loves company.", "Jump on when it comes close. Ride it."]
     }
   ]
 }

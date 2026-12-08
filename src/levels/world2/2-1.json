@@ -139,7 +139,7 @@
       "y": 12
     },
     {
-      "type": "npc.keeper",
+      "type": "npc.patch",
       "x": 64,
       "y": 14,
       "name": "Patch",
@@ -188,6 +188,11 @@
       "type": "goal",
       "x": 79,
       "y": 14
+    },
+    {
+      "type": "chip",
+      "x": 28,
+      "y": 10
     }
   ]
 }

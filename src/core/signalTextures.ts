@@ -16,6 +16,7 @@ export const SIG = {
   drone: 'sig-drone',
   oracle: 'sig-oracle',
   spark: 'sig-spark',
+  chip: 'sig-chip',
 } as const;
 
 /** Bit colours, shared with the HUD so the indicator matches the blocks. */
@@ -183,6 +184,22 @@ function drawOracle(ctx: Ctx): void {
   ctx.fillRect(9, 29, 14, 2);
 }
 
+function drawChip(ctx: Ctx): void {
+  // A tiny green microchip worth bonus points.
+  ctx.fillStyle = '#c9d6e8';
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(2, 6 + i * 5, 3, 2);
+    ctx.fillRect(19, 6 + i * 5, 3, 2);
+  }
+  ctx.fillStyle = '#1f7a4d';
+  ctx.fillRect(5, 4, 14, 16);
+  ctx.strokeStyle = '#7dffb2';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(5.5, 4.5, 13, 15);
+  ctx.fillStyle = '#7dffb2';
+  ctx.fillRect(9, 9, 6, 6);
+}
+
 export function createSignalTextures(scene: Phaser.Scene): void {
   canvas(scene, SIG.circuit, 32, 32, (ctx) => drawCircuit(ctx, false));
   canvas(scene, SIG.circuitTop, 32, 32, (ctx) => drawCircuit(ctx, true));
@@ -195,6 +212,7 @@ export function createSignalTextures(scene: Phaser.Scene): void {
   canvas(scene, SIG.drone, 64, 32, drawDrone);
   frames(scene, SIG.drone, 2, 32, 32);
   canvas(scene, SIG.oracle, 32, 32, drawOracle);
+  canvas(scene, SIG.chip, 24, 24, drawChip);
   canvas(scene, SIG.spark, 4, 4, (ctx) => {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, 4, 4);

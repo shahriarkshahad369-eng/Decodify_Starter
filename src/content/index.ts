@@ -9,6 +9,8 @@ import { CipherGate } from '@/entities/signal/CipherGate';
 import { Fragment } from '@/entities/signal/Fragment';
 import { Relay } from '@/entities/signal/Relay';
 import { SIG } from '@/core/signalTextures';
+import { Glitch } from '@/entities/enemies/Glitch';
+import { DataChip } from '@/entities/signal/DataChip';
 import { oracleLines } from '@/ai/oracle';
 import { gameState } from '@/systems/GameState';
 
@@ -53,6 +55,37 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------- SIGNAL LOST (our content) */
+
+/** A data chip: a rare coin worth 100 points (challenge 6). */
+registerEntity('chip', (scene, spec) => new DataChip(scene, spec.x, spec.y));
+
+/** GLITCH, the one recurring rival (challenge 10B). */
+registerEntity('enemy.glitch', (scene, spec) => new Glitch(scene, spec.x, spec.y));
+
+/**
+ * The cast (challenge 10A): three characters, three voices.
+ *   - ORACLE: cryptic AI terminal (registered below, AI-voiced when online)
+ *   - Patch: a tired network engineer, practical tips
+ *   - Byte: an over-excited scout who has mapped the sector
+ * JSON `lines` override the defaults. Both react once a gate opens.
+ */
+function castMember(type: string, name: string, tint: number, lines: string[]): void {
+  registerEntity(type, (scene, spec) =>
+    new Npc(scene, spec.x, spec.y, {
+      name,
+      lines: Array.isArray(spec.lines) ? spec.lines.map(String) : lines,
+    }).setTint(tint),
+  );
+}
+
+castMember('npc.patch', 'Patch', 0xffc48a, [
+  'Patch here. I keep this network running. Mostly.',
+  'Bits flip when you jump. Plan your hops.',
+]);
+castMember('npc.byte', 'Byte', 0x9fe6ff, [
+  'Byte! Scout! I mapped this whole sector!',
+  'The map is mostly arrows. Go right.',
+]);
 
 /** A data fragment. Collect them all to decode the level's Cipher Gate. */
 registerEntity('fragment', (scene, spec) => new Fragment(scene, spec.x, spec.y));

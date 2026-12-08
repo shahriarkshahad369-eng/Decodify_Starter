@@ -10,8 +10,10 @@ import { TUNING_KEY } from './game';
  * See docs/TUNING.md for what each knob does and how to tune it.
  */
 export const TUNING = {
-  // TODO(workshop): tune these with the `~` panel, then paste your values here
-  // (challenge 5).
+  // Tuned for Signal Lost with the `~` panel (challenge 5): the jump itself is
+  // unchanged because every Bit-Flip stone is spaced for it, but coyote time
+  // and the jump buffer are a little more forgiving, because a late or early
+  // press here costs a bit flip, not just a jump.
   /** Downward acceleration, px/s². Arcade physics world gravity. */
   gravity: 1900,
   /** Terminal fall speed, px/s. */
@@ -31,9 +33,9 @@ export const TUNING = {
   /** Multiply upward velocity by this when jump is released early. */
   jumpCut: 0.45,
   /** Grace period after leaving a ledge where a jump still works, ms. */
-  coyoteMs: 110,
+  coyoteMs: 120,
   /** How early a jump press is remembered before landing, ms. */
-  jumpBufferMs: 130,
+  jumpBufferMs: 150,
 
   /** Upward speed after stomping an enemy, px/s. */
   stompBounce: 430,

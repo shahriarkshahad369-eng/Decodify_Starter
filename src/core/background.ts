@@ -19,6 +19,25 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
   sun.fillStyle(0xffffff, 0.3);
   sun.fillCircle(GAME.WIDTH - 150, 110, 52);
 
+  // Dark skies get a field of stars (challenge 7 stretch).
+  const r = (theme.sky >> 16) & 0xff;
+  const g = (theme.sky >> 8) & 0xff;
+  const b = theme.sky & 0xff;
+  if (r * 0.3 + g * 0.59 + b * 0.11 < 60) {
+    const stars = scene.add
+      .graphics()
+      .setScrollFactor(0.05)
+      .setDepth(DEPTH.hills - 3);
+    let s = 17;
+    const rand = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const starWidth = widthPx * 0.05 + GAME.WIDTH;
+    for (let i = 0; i < 90; i++) {
+      stars.fillStyle(0xffffff, 0.25 + rand() * 0.6);
+      const size = rand() < 0.15 ? 2 : 1;
+      stars.fillRect(rand() * starWidth, rand() * GAME.HEIGHT * 0.7, size, size);
+    }
+  }
+
   if (theme.grid !== undefined) {
     // Circuit worlds: a slow-scrolling neon grid behind the hills.
     const gridWidth = widthPx * 0.2 + GAME.WIDTH;

@@ -131,7 +131,12 @@ export class GameScene extends Phaser.Scene {
 
     this.bindKeys();
 
-    this.unsubscribers.push(bus.on('player:jumped', () => this.flipBits()));
+    this.unsubscribers.push(
+      bus.on('player:jumped', () => {
+        this.flipBits();
+        this.advanceNpcs();
+      }),
+    );
     this.maybeOracleHint();
 
     this.events.once('shutdown', () => {
@@ -238,7 +243,11 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
-    sfx.play('coin');
+    if (coin.bonusScore > 0) {
+      gameState.addScore(coin.bonusScore);
+      bus.emit('toast', { text: `Data chip  +${10 + coin.bonusScore}` });
+    }
+    sfx.play(coin.bonusScore > 0 ? 'fragment' : 'coin');
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -285,6 +294,23 @@ export class GameScene extends Phaser.Scene {
       this.burst(gate.x, gate.y - 48, 0xff4fd8, 20);
       bus.emit('toast', { text: 'CIPHER DECODED. The gate is open.' });
       bus.emit('gate:opened', { levelId: this.levelDef.id });
+      this.cheerCast();
+    }
+  }
+
+  /** Jumping beside an NPC moves its dialogue to the next line. */
+  private advanceNpcs(): void {
+    const now = this.time.now;
+    for (const child of this.groups.npcs.getChildren()) (child as Npc).advance(now);
+  }
+
+  /** The cast reacts to progress: NPCs get new lines once the gate opens. */
+  private cheerCast(): void {
+    for (const child of this.groups.npcs.getChildren()) {
+      const npc = child as Npc;
+      if (npc.npcName === 'Patch')
+        npc.setLines(['You cracked the cipher!', 'I owe Byte a coin now.']);
+      if (npc.npcName === 'Byte') npc.setLines(['Gate down. Told you you could.', 'Go, go, go!']);
     }
   }
 
