@@ -5,6 +5,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
+import { isTouchDevice } from '@/ui/touch';
 import { addMenuNav, type MenuItem } from '@/ui/MenuNav';
 import type { RunResult } from '@/types';
 import { formatTime } from '@/utils/math';
@@ -115,7 +116,9 @@ export class ResultScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
-        '↑ ↓  choose      ENTER  select      R  retry      ESC  level select',
+        isTouchDevice()
+          ? 'Tap an option'
+          : '↑ ↓  choose      ENTER  select      R  retry      ESC  level select',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)

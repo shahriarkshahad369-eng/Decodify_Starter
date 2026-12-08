@@ -332,7 +332,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** H: ask the ORACLE for a tip at any time (AI when online, authored offline). */
-  private askOracle(): void {
+  askOracle(): void {
     if (this.finished || this.dying) return;
     if (this.time.now < this.nextOracleAt) return;
     this.nextOracleAt = this.time.now + 2500;

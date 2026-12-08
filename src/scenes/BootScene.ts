@@ -8,6 +8,7 @@ import { createGameTextures } from '@/core/textures';
 import { IMAGE_FILES } from '@/core/imageFiles';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { isTouchDevice } from '@/ui/touch';
 
 /**
  * Boot: load the art files in public/images, draw any texture whose file is
@@ -133,7 +134,7 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+      .text(centerX, 392, isTouchDevice() ? 'Tap to play' : 'Press ENTER or tap to play', {
         fontFamily: GAME.FONT,
         fontSize: '24px',
         color: '#ffd166',
@@ -145,7 +146,9 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        '← →  move    SPACE  jump (flips bits)    H  ask ORACLE    ESC  pause    M  mute    ~  tuning',
+        isTouchDevice()
+          ? '◀ ▶  move     ⤒  jump (flips bits)     ?  ask ORACLE     ❚❚  pause     ♪  mute'
+          : '← →  move    SPACE  jump (flips bits)    H  ask ORACLE    ESC  pause    M  mute    ~  tuning',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',

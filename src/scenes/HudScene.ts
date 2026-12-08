@@ -5,6 +5,7 @@ import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import { isTouchDevice } from '@/ui/touch';
 import { BIT_COLORS, BIT_CSS, SIG } from '@/core/signalTextures';
 import { oracleOnline } from '@/ai/oracle';
 import { sfx } from '@/systems/Sfx';
@@ -145,7 +146,7 @@ export class HudScene extends Phaser.Scene {
     this.setOracle(oracleOnline());
 
     this.add
-      .text(12, GAME.HEIGHT - 8, 'H  ask ORACLE   ·   M  mute', {
+      .text(12, GAME.HEIGHT - 8, isTouchDevice() ? '' : 'H  ask ORACLE   ·   M  mute', {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         color: '#9fb4cc',
@@ -170,8 +171,15 @@ export class HudScene extends Phaser.Scene {
       this.time.delayedCall(400, () => this.showToast(level.hint ?? ''));
     }
 
-    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
-      this.touch = new TouchControls(this);
+    if (isTouchDevice()) {
+      this.touch = new TouchControls(this, {
+        pause: () => this.pauseGame(),
+        hint: () => (this.scene.get(SCENES.GAME) as GameScene).askOracle(),
+        mute: () => {
+          const muted = sfx.toggleMute();
+          bus.emit('toast', { text: muted ? 'Sound off' : 'Sound on' });
+        },
+      });
     }
 
     this.events.once('shutdown', () => {

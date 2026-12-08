@@ -55,6 +55,21 @@ Springs now always give their full launch (no jump-cut), so walking onto one is 
 | Unlock all levels (Level Select, judges) | `U`                                                        |
 | Tuning panel                             | `~` (backtick)                                             |
 | Erase saved progress                     | `R` twice on the title screen                              |
+| Menus (Level Select, Pause, Results)     | Arrow keys or `W`/`S` to choose, `Enter`/`Space` to select |
+| Quick-play a level                       | `1`-`5` on Level Select                                    |
+
+### Mobile and touch
+
+The game scales to fit any screen. On a phone held upright, a banner suggests turning it sideways.
+
+| Where          | Touch control                                                                                                                                                                                               |
+| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title          | Tap anywhere to play                                                                                                                                                                                        |
+| Level Select   | Swipe left / right to browse levels, swipe up / down to switch world, tap a level to play, **Unlock all** and **‹ Back** buttons at the top                                                                 |
+| In a level     | ◀ ▶ buttons bottom-left (slide your thumb between them), big ⤒ jump bottom-right (hold for a higher jump; it flips the bits and advances NPC dialogue), and ❚❚ pause, ? ask ORACLE, ♪ mute at the top right |
+| Pause, Results | Tap a button                                                                                                                                                                                                |
+
+Touch controls appear automatically on phones and tablets. Add `?touch=1` to the URL to try them on a desktop.
 
 ## AI feature (optional bonus track) and offline behaviour
 

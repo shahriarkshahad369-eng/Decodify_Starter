@@ -8,6 +8,7 @@ import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 import { formatTime } from '@/utils/math';
 import { sfx } from '@/systems/Sfx';
+import { isTouchDevice } from '@/ui/touch';
 
 interface Card {
   level: LevelDef;
@@ -79,12 +80,16 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
-        '← → ↑ ↓  select      ENTER  play      1-9  quick play      U  unlock all      ESC  back',
+        isTouchDevice()
+          ? 'Swipe to browse      tap a level to play      buttons above: unlock all, back'
+          : '← → ↑ ↓  select      ENTER  play      1-9  quick play      U  unlock all      ESC  back',
         { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
     this.select(0);
+    this.addTopButtons();
+    this.addSwipe();
 
     // Keys are read from the window directly. The game's InputManager calls
     // preventDefault on arrows and Space (so the page never scrolls), and
@@ -93,6 +98,46 @@ export class LevelSelectScene extends Phaser.Scene {
     const onKey = (event: KeyboardEvent): void => this.handleKey(event);
     window.addEventListener('keydown', onKey);
     this.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
+  }
+
+  /** Tappable equivalents of U (unlock all) and ESC (back), for touch screens. */
+  private addTopButtons(): void {
+    const make = (x: number, label: string, onTap: () => void): void => {
+      this.add
+        .text(x, 26, label, {
+          fontFamily: GAME.FONT,
+          fontSize: '15px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          backgroundColor: '#243042',
+          padding: { x: 12, y: 8 },
+        })
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerup', (pointer: Phaser.Input.Pointer) => {
+          if (!isSwipe(pointer)) onTap();
+        });
+    };
+    make(64, '‹ Back', () => this.scene.start(SCENES.TITLE));
+    make(GAME.WIDTH - 84, 'Unlock all', () => this.unlockAll());
+  }
+
+  /** Swipe anywhere: left/right moves through levels, up/down switches world. */
+  private addSwipe(): void {
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (!isSwipe(pointer)) return;
+      const dx = pointer.upX - pointer.downX;
+      const dy = pointer.upY - pointer.downY;
+      // Swiping left reveals the level to the right, like flicking a list.
+      if (Math.abs(dx) >= Math.abs(dy)) this.move(dx < 0 ? 1 : -1);
+      else this.moveRow(dy < 0 ? 1 : -1);
+    });
+  }
+
+  private unlockAll(): void {
+    save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+    sfx.play('gate');
+    this.scene.restart();
   }
 
   private handleKey(event: KeyboardEvent): void {
@@ -129,10 +174,7 @@ export class LevelSelectScene extends Phaser.Scene {
         if (!event.repeat) this.startSelected();
         break;
       case 'KeyU':
-        if (event.repeat) break;
-        save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
-        sfx.play('gate');
-        this.scene.restart();
+        if (!event.repeat) this.unlockAll();
         break;
       case 'Escape':
         this.scene.start(SCENES.TITLE);
@@ -214,8 +256,12 @@ best time  ${formatTime(best.timeMs)}`
     container.setInteractive({ useHandCursor: true });
 
     const cardIndex = this.cards.length;
-    container.on('pointerover', () => this.select(cardIndex));
-    container.on('pointerdown', () => {
+    // Mouse hover highlights a card. On touch the finger "hovers" at the start
+    // of every swipe, so leave the selection to swipes and taps there.
+    if (!isTouchDevice()) container.on('pointerover', () => this.select(cardIndex));
+    // Play on release, so a swipe that starts on a card only browses.
+    container.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (isSwipe(pointer)) return;
       this.select(cardIndex);
       this.startSelected();
     });
@@ -264,4 +310,9 @@ best time  ${formatTime(best.timeMs)}`
     gameState.startRun(card.level.id);
     this.scene.start(SCENES.GAME, { levelId: card.level.id });
   }
+}
+
+/** A pointer that travelled far enough between press and release to be a swipe. */
+function isSwipe(pointer: Phaser.Input.Pointer): boolean {
+  return Math.hypot(pointer.upX - pointer.downX, pointer.upY - pointer.downY) > 40;
 }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
+import { isTouchDevice } from '@/ui/touch';
 import { addMenuNav } from '@/ui/MenuNav';
 import { input } from '@/systems/InputManager';
 import { gameState } from '@/systems/GameState';
@@ -66,7 +67,9 @@ export class PauseScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         432,
-        '↑ ↓  choose    ENTER  select    ESC / P  resume    R  restart    Q  quit',
+        isTouchDevice()
+          ? 'Tap an option'
+          : '↑ ↓  choose    ENTER  select    ESC / P  resume    R  restart    Q  quit',
         {
           fontFamily: GAME.MONO,
           fontSize: '14px',

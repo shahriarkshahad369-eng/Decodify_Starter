@@ -47,6 +47,29 @@
         image-rendering: pixelated;
       }
 
+      /* Phones held upright: suggest turning sideways (the game still runs). */
+      #rotate-hint {
+        display: none;
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: #1b2738;
+        color: #ffffff;
+        font-size: 15px;
+        text-align: center;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      @media (orientation: portrait) and (pointer: coarse) {
+        #rotate-hint {
+          display: block;
+        }
+      }
+
       #boot-error {
         position: fixed;
         inset: 0;
@@ -62,6 +85,7 @@
   </head>
   <body>
     <div id="game"></div>
+    <div id="rotate-hint">↻ Turn your phone sideways to play</div>
     <pre id="boot-error"></pre>
     <script type="module">
       import('./src/main.ts').catch((error) => {
